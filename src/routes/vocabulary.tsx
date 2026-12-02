@@ -19,6 +19,8 @@ export const Route = createFileRoute("/vocabulary")({
   head: () => ({
     meta: [
       { title: "Личный лексикон — LECTIO" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       {
         name: "description",
         content: "Личный лексикон: леммы, история встреч слова в текстах и собственные заметки.",

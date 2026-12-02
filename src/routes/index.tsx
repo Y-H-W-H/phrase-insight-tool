@@ -37,6 +37,8 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "LECTIO — Библиотека для медленного чтения" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       {
         name: "description",
         content:

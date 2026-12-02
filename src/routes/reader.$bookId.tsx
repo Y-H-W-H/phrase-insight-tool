@@ -7,6 +7,10 @@ import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ReaderView, type SelectionPayload } from "@/components/lectio/ReaderView";
 import { AnalysisPanel, type AnalysisRequestInput } from "@/components/lectio/AnalysisPanel";
+import { BilingualTools } from "@/components/lectio/BilingualTools";
+import { ParallelTranslation } from "@/components/lectio/ParallelTranslation";
+import { useBilingual } from "@/hooks/use-bilingual";
+import type { Book } from "@/lib/lectio/types";
 import {
   getBooks,
   getSettings,
@@ -22,6 +26,8 @@ export const Route = createFileRoute("/reader/$bookId")({
   head: () => ({
     meta: [
       { title: "Чтение — LECTIO" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "description", content: "Медленное чтение с разбором слов и фраз в LECTIO." },
       { property: "og:title", content: "Чтение — LECTIO" },
       { property: "og:description", content: "Медленное чтение с разбором слов и фраз." },
@@ -34,9 +40,18 @@ function Reader() {
   const { bookId } = Route.useParams();
   const hydrated = useHydrated();
   const [books] = useStore(getBooks);
+  const book = books.find((b) => b.id === bookId);
+  if (!hydrated) return null;
+  if (!book) return <div className="mx-auto max-w-xl px-6 py-20 text-center"><p className="text-muted-foreground">Текст не найден.</p><Button className="mt-4" asChild><Link to="/">В библиотеку</Link></Button></div>;
+  return <BookReader key={book.id} book={book} />;
+}
+
+function BookReader({ book }: { book: Book }) {
   const [settings] = useStore(getSettings);
   const [request, setRequest] = useState<AnalysisRequestInput | null>(null);
-  const book = books.find((b) => b.id === bookId);
+  const [correcting, setCorrecting] = useState<number | null>(null);
+  const bilingual = useBilingual(book);
+  const parallel = (index: number, original: string) => <ParallelTranslation state={bilingual.state} index={index} original={original} pending={bilingual.pending} error={bilingual.error} retry={bilingual.retry} onCorrect={setCorrecting} />;
   const studiedSelector = useCallback(() => getStudiedForms(book?.language), [book?.language]);
   const [studied] = useStore(studiedSelector);
 
@@ -53,20 +68,9 @@ function Reader() {
   }, [book]);
 
   useEffect(() => {
-    if (hydrated && book?.scrollTop) window.scrollTo(0, book.scrollTop);
+    if (book.scrollTop) window.scrollTo(0, book.scrollTop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, bookId]);
-
-  if (!hydrated) return null;
-  if (!book)
-    return (
-      <div className="mx-auto max-w-xl px-6 py-20 text-center">
-        <p className="text-muted-foreground">Текст не найден.</p>
-        <Button className="mt-4" asChild>
-          <Link to="/">В библиотеку</Link>
-        </Button>
-      </div>
-    );
+  }, [book.id]);
 
   const onSelect = (p: SelectionPayload) =>
     setRequest({
@@ -89,6 +93,7 @@ function Reader() {
           <p className="truncate text-sm">{book.title}</p>
           <p className="text-xs text-muted-foreground">{Math.round((book.progress ?? 0) * 100)}%</p>
         </div>
+        <BilingualTools state={bilingual.state} update={bilingual.update} original={bilingual.originals} correcting={correcting} onCorrect={setCorrecting} />
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="ghost" size="icon" aria-label="Настройки чтения">
@@ -105,7 +110,7 @@ function Reader() {
                 max={30}
                 step={1}
                 value={[settings.fontSize]}
-                onValueChange={([v]) => setSettings({ ...settings, fontSize: v! })}
+                onValueChange={([v]) => { if (v !== undefined) setSettings({ ...settings, fontSize: v }); }}
               />
             </div>
             <div>
@@ -117,7 +122,7 @@ function Reader() {
                 max={2.4}
                 step={0.05}
                 value={[settings.lineHeight]}
-                onValueChange={([v]) => setSettings({ ...settings, lineHeight: v! })}
+                onValueChange={([v]) => { if (v !== undefined) setSettings({ ...settings, lineHeight: v }); }}
               />
             </div>
             <div>
@@ -129,7 +134,7 @@ function Reader() {
                 max={900}
                 step={20}
                 value={[settings.columnWidth]}
-                onValueChange={([v]) => setSettings({ ...settings, columnWidth: v! })}
+                onValueChange={([v]) => { if (v !== undefined) setSettings({ ...settings, columnWidth: v }); }}
               />
             </div>
             <div>
@@ -159,6 +164,9 @@ function Reader() {
       </header>
 
       <ReaderView
+        bilingual={bilingual.state.enabled}
+        renderTranslation={parallel}
+        onVisibleParagraphs={bilingual.onVisible}
         content={book.content}
         fontSize={settings.fontSize}
         lineHeight={settings.lineHeight}
@@ -168,7 +176,7 @@ function Reader() {
         onSelect={onSelect}
       />
 
-      <AnalysisPanel request={request} onClose={() => setRequest(null)} />
+      <AnalysisPanel request={request} onClose={() => setRequest(null)} parallelText={bilingual.state.enabled && request?.paragraphIndex !== undefined ? <div className="space-y-4 border-b border-border py-4"><p className="font-serif text-sm leading-relaxed">{bilingual.originals[request.paragraphIndex]}</p>{parallel(request.paragraphIndex, bilingual.originals[request.paragraphIndex] ?? "")}</div> : null} />
     </div>
   );
 }

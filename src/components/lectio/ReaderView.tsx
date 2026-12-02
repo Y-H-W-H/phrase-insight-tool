@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   contextAt,
   expandWord,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/lectio/text";
 
 export type SelectionPayload = {
+  paragraphIndex: number;
   selection: string;
   sentence: string;
   prevSentence: string;
@@ -20,6 +22,9 @@ export type SelectionPayload = {
 };
 
 type Props = {
+  bilingual?: boolean;
+  renderTranslation?: (index: number, original: string) => React.ReactNode;
+  onVisibleParagraphs?: (indices: number[]) => void;
   content: string;
   fontSize: number;
   lineHeight: number;
@@ -64,6 +69,9 @@ function detectKind(s: string): "word" | "phrase" {
 }
 
 export function ReaderView({
+  bilingual = false,
+  renderTranslation,
+  onVisibleParagraphs,
   content,
   fontSize,
   lineHeight,
@@ -85,7 +93,7 @@ export function ReaderView({
       const out: { text: string; off: number; studied: boolean }[] = [];
       let off = 0;
       for (const t of tokenize(p)) {
-        out.push({ text: t.text, off, studied: t.word && studied!.has(normalizeForm(t.text)) });
+        out.push({ text: t.text, off, studied: t.word && (studied?.has(normalizeForm(t.text)) ?? false) });
         off += t.text.length;
       }
       return out;
@@ -98,6 +106,7 @@ export function ReaderView({
       if (!text) return null;
       const w = sentenceWindow(text, index);
       return {
+        paragraphIndex: paraIndex,
         selection,
         sentence: w.sentence,
         prevSentence: w.prev,
@@ -168,6 +177,22 @@ export function ReaderView({
   }, [buildPayload]);
 
   useEffect(() => {
+    const root = rootRef.current;
+    if (!root || !bilingual || !onVisibleParagraphs) return;
+    const visible = new Set<number>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const index = Number((entry.target as HTMLElement).dataset["para"]);
+        if (entry.isIntersecting) visible.add(index);
+        else visible.delete(index);
+      }
+      onVisibleParagraphs([...visible].sort((a, b) => a - b));
+    }, { rootMargin: "-80px 0px 0px 0px" });
+    root.querySelectorAll("p[data-para]").forEach((p) => observer.observe(p));
+    return () => observer.disconnect();
+  }, [bilingual, content, onVisibleParagraphs]);
+
+  useEffect(() => {
     const onUp = () => window.setTimeout(checkSelection, 10);
     document.addEventListener("mouseup", onUp);
     document.addEventListener("touchend", onUp);
@@ -183,18 +208,19 @@ export function ReaderView({
     <>
       <div
         ref={rootRef}
-        className="lectio-reader mx-auto px-5 pb-40 pt-8 sm:px-8"
+        className="lectio-reader @container mx-auto px-5 pb-40 pt-8 sm:px-8"
         style={{
-          maxWidth: columnWidth,
+          maxWidth: bilingual ? columnWidth * 2 : columnWidth,
           fontSize,
           lineHeight,
         }}
         onClick={handleClick}
       >
         {paras.map((p, i) => (
+          <div key={i} className={bilingual ? "mb-8 grid min-w-0 grid-cols-1 gap-3 @min-[640px]:grid-cols-2 @min-[640px]:gap-8" : undefined}>
           <p key={i} data-para={i}>
             {rendered
-              ? rendered[i]!.map((t, j) => (
+              ? rendered[i]?.map((t, j) => (
                   <span
                     key={j}
                     data-off={t.off}
@@ -205,13 +231,16 @@ export function ReaderView({
                 ))
               : p}
           </p>
+          {bilingual && <div className="min-w-0 border-t border-border pt-3 @min-[640px]:border-l @min-[640px]:border-t-0 @min-[640px]:pl-6 @min-[640px]:pt-0">{renderTranslation?.(i, p)}</div>}
+          </div>
         ))}
       </div>
 
       {bubble && (
-        <button
+        <Button
           type="button"
-          className="fixed z-50 -translate-x-1/2 -translate-y-full rounded-md border border-border bg-popover px-3 py-2 text-sm font-medium text-popover-foreground shadow-lg"
+          variant="outline"
+          className="fixed z-50 -translate-x-1/2 -translate-y-full bg-popover text-popover-foreground"
           style={{ left: bubble.x, top: bubble.y }}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
@@ -224,7 +253,7 @@ export function ReaderView({
             <Search className="h-3.5 w-3.5" />
             Исследовать
           </span>
-        </button>
+        </Button>
       )}
     </>
   );

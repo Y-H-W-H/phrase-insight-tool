@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep bilingual translation models/cache separate from Analysis and research evidence; generated translations are never primary-source quotations.
+- Mount bilingual reading state only after hydration, keyed by book ID; local book data and legacy vocabulary/history must remain independent.
+- Translate only visible original paragraphs with one batch in flight, exact-text cache validation, and explicit retry after failure; this prevents duplicate cost and stale translations.

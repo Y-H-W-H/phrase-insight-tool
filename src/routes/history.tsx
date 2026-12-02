@@ -10,6 +10,8 @@ export const Route = createFileRoute("/history")({
   head: () => ({
     meta: [
       { title: "История исследований — LECTIO" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       {
         name: "description",
         content: "Хронология разобранных слов и фрагментов с возможностью открыть сохранённый разбор.",
