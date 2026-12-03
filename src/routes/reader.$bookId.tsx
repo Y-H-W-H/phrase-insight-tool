@@ -176,7 +176,7 @@ function BookReader({ book }: { book: Book }) {
         onSelect={onSelect}
       />
 
-      <AnalysisPanel request={request} onClose={() => setRequest(null)} parallelText={bilingual.state.enabled && request?.paragraphIndex !== undefined ? <div className="space-y-4 border-b border-border py-4"><p className="font-serif text-sm leading-relaxed">{bilingual.originals[request.paragraphIndex]}</p>{parallel(request.paragraphIndex, bilingual.originals[request.paragraphIndex] ?? "")}</div> : null} />
+      <AnalysisPanel request={request} onClose={() => setRequest(null)} />
     </div>
   );
 }

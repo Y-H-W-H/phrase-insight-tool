@@ -116,11 +116,9 @@ function Meta({ label, value }: { label: string; value?: string | undefined }) {
 export function AnalysisPanel({
   request,
   onClose,
-  parallelText,
 }: {
   request: AnalysisRequestInput | null;
   onClose: () => void;
-  parallelText?: React.ReactNode;
 }) {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -386,7 +384,6 @@ export function AnalysisPanel({
       </header>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 pb-8">
-        {parallelText}
         {loading && (
           <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Разбор…
