@@ -11,4 +11,5 @@
 
 - Keep bilingual translation models/cache separate from Analysis and research evidence; generated translations are never primary-source quotations.
 - Mount bilingual reading state only after hydration, keyed by book ID; local book data and legacy vocabulary/history must remain independent.
+- Persist bilingual layout in the existing per-book bilingual namespace with a columns default for older records; this preserves cached translations and makes layout independent of viewport width.
 - Translate only visible original paragraphs with one batch in flight, exact-text cache validation, and explicit retry after failure; this prevents duplicate cost and stale translations.

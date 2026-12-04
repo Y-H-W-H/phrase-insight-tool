@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { BilingualLayout } from "@/lib/lectio/translation";
 import {
   contextAt,
   expandWord,
@@ -23,6 +24,7 @@ export type SelectionPayload = {
 
 type Props = {
   bilingual?: boolean;
+  bilingualLayout?: BilingualLayout;
   renderTranslation?: (index: number, original: string) => React.ReactNode;
   onVisibleParagraphs?: (indices: number[]) => void;
   content: string;
@@ -70,6 +72,7 @@ function detectKind(s: string): "word" | "phrase" {
 
 export function ReaderView({
   bilingual = false,
+  bilingualLayout = "columns",
   renderTranslation,
   onVisibleParagraphs,
   content,
@@ -86,6 +89,7 @@ export function ReaderView({
   );
   const paras = useMemo(() => paragraphs(content), [content]);
   const highlight = markStudied && !!studied && studied.size > 0;
+  const columns = bilingual && bilingualLayout === "columns";
 
   const rendered = useMemo(() => {
     if (!highlight) return null;
@@ -93,7 +97,11 @@ export function ReaderView({
       const out: { text: string; off: number; studied: boolean }[] = [];
       let off = 0;
       for (const t of tokenize(p)) {
-        out.push({ text: t.text, off, studied: t.word && (studied?.has(normalizeForm(t.text)) ?? false) });
+        out.push({
+          text: t.text,
+          off,
+          studied: t.word && (studied?.has(normalizeForm(t.text)) ?? false),
+        });
         off += t.text.length;
       }
       return out;
@@ -157,8 +165,7 @@ export function ReaderView({
     }
     const range = sel.getRangeAt(0);
     const rect = range.getBoundingClientRect();
-    const start =
-      range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer : anchor;
+    const start = range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer : anchor;
     const pos = resolvePosition(start, range.startOffset);
     if (!pos) {
       setBubble(null);
@@ -180,17 +187,20 @@ export function ReaderView({
     const root = rootRef.current;
     if (!root || !bilingual || !onVisibleParagraphs) return;
     const visible = new Set<number>();
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        const index = Number((entry.target as HTMLElement).dataset["para"]);
-        if (entry.isIntersecting) visible.add(index);
-        else visible.delete(index);
-      }
-      onVisibleParagraphs([...visible].sort((a, b) => a - b));
-    }, { rootMargin: "-80px 0px 0px 0px" });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const index = Number((entry.target as HTMLElement).dataset["para"]);
+          if (entry.isIntersecting) visible.add(index);
+          else visible.delete(index);
+        }
+        onVisibleParagraphs([...visible].sort((a, b) => a - b));
+      },
+      { rootMargin: "-80px 0px 0px 0px" },
+    );
     root.querySelectorAll("p[data-para]").forEach((p) => observer.observe(p));
     return () => observer.disconnect();
-  }, [bilingual, content, onVisibleParagraphs]);
+  }, [bilingual, bilingualLayout, content, onVisibleParagraphs]);
 
   useEffect(() => {
     const onUp = () => window.setTimeout(checkSelection, 10);
@@ -208,7 +218,11 @@ export function ReaderView({
     <>
       <div
         ref={rootRef}
-        className="lectio-reader @container mx-auto px-5 pb-40 pt-8 sm:px-8"
+        className={
+          columns
+            ? "lectio-reader @container mx-auto px-3 pb-40 pt-8 sm:px-8"
+            : "lectio-reader @container mx-auto px-5 pb-40 pt-8 sm:px-8"
+        }
         style={{
           maxWidth: bilingual ? columnWidth * 2 : columnWidth,
           fontSize,
@@ -217,21 +231,47 @@ export function ReaderView({
         onClick={handleClick}
       >
         {paras.map((p, i) => (
-          <div key={i} className={bilingual ? "mb-8 grid min-w-0 grid-cols-1 gap-3 @min-[640px]:grid-cols-2 @min-[640px]:gap-8" : undefined}>
-          <p key={i} data-para={i}>
-            {rendered
-              ? rendered[i]?.map((t, j) => (
-                  <span
-                    key={j}
-                    data-off={t.off}
-                    className={t.studied ? "lectio-studied" : undefined}
-                  >
-                    {t.text}
-                  </span>
-                ))
-              : p}
-          </p>
-          {bilingual && <div className="min-w-0 border-t border-border pt-3 @min-[640px]:border-l @min-[640px]:border-t-0 @min-[640px]:pl-6 @min-[640px]:pt-0">{renderTranslation?.(i, p)}</div>}
+          <div
+            key={i}
+            className={
+              bilingual
+                ? columns
+                  ? "mb-8 grid min-w-0 grid-cols-2 gap-3 sm:gap-8"
+                  : "mb-8 grid min-w-0 grid-cols-1 gap-3"
+                : undefined
+            }
+          >
+            <div className="min-w-0 [overflow-wrap:anywhere]">
+              {bilingual && (
+                <div className="mb-2 flex min-h-9 items-center font-sans text-xs text-muted-foreground">
+                  Оригинал
+                </div>
+              )}
+              <p key={i} data-para={i}>
+                {rendered
+                  ? rendered[i]?.map((t, j) => (
+                      <span
+                        key={j}
+                        data-off={t.off}
+                        className={t.studied ? "lectio-studied" : undefined}
+                      >
+                        {t.text}
+                      </span>
+                    ))
+                  : p}
+              </p>
+            </div>
+            {bilingual && (
+              <div
+                className={
+                  columns
+                    ? "min-w-0 border-l border-border pl-3 [overflow-wrap:anywhere] sm:pl-6"
+                    : "min-w-0 border-t border-border pt-3"
+                }
+              >
+                {renderTranslation?.(i, p)}
+              </div>
+            )}
           </div>
         ))}
       </div>

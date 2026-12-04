@@ -21,7 +21,6 @@ import {
   useStore,
 } from "@/lib/lectio/storage";
 
-
 export const Route = createFileRoute("/reader/$bookId")({
   head: () => ({
     meta: [
@@ -42,7 +41,15 @@ function Reader() {
   const [books] = useStore(getBooks);
   const book = books.find((b) => b.id === bookId);
   if (!hydrated) return null;
-  if (!book) return <div className="mx-auto max-w-xl px-6 py-20 text-center"><p className="text-muted-foreground">Текст не найден.</p><Button className="mt-4" asChild><Link to="/">В библиотеку</Link></Button></div>;
+  if (!book)
+    return (
+      <div className="mx-auto max-w-xl px-6 py-20 text-center">
+        <p className="text-muted-foreground">Текст не найден.</p>
+        <Button className="mt-4" asChild>
+          <Link to="/">В библиотеку</Link>
+        </Button>
+      </div>
+    );
   return <BookReader key={book.id} book={book} />;
 }
 
@@ -51,10 +58,19 @@ function BookReader({ book }: { book: Book }) {
   const [request, setRequest] = useState<AnalysisRequestInput | null>(null);
   const [correcting, setCorrecting] = useState<number | null>(null);
   const bilingual = useBilingual(book);
-  const parallel = (index: number, original: string) => <ParallelTranslation state={bilingual.state} index={index} original={original} pending={bilingual.pending} error={bilingual.error} retry={bilingual.retry} onCorrect={setCorrecting} />;
+  const parallel = (index: number, original: string) => (
+    <ParallelTranslation
+      state={bilingual.state}
+      index={index}
+      original={original}
+      pending={bilingual.pending}
+      error={bilingual.error}
+      retry={bilingual.retry}
+      onCorrect={setCorrecting}
+    />
+  );
   const studiedSelector = useCallback(() => getStudiedForms(book?.language), [book?.language]);
   const [studied] = useStore(studiedSelector);
-
 
   useEffect(() => {
     if (!book) return;
@@ -93,7 +109,13 @@ function BookReader({ book }: { book: Book }) {
           <p className="truncate text-sm">{book.title}</p>
           <p className="text-xs text-muted-foreground">{Math.round((book.progress ?? 0) * 100)}%</p>
         </div>
-        <BilingualTools state={bilingual.state} update={bilingual.update} original={bilingual.originals} correcting={correcting} onCorrect={setCorrecting} />
+        <BilingualTools
+          state={bilingual.state}
+          update={bilingual.update}
+          original={bilingual.originals}
+          correcting={correcting}
+          onCorrect={setCorrecting}
+        />
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="ghost" size="icon" aria-label="Настройки чтения">
@@ -110,7 +132,9 @@ function BookReader({ book }: { book: Book }) {
                 max={30}
                 step={1}
                 value={[settings.fontSize]}
-                onValueChange={([v]) => { if (v !== undefined) setSettings({ ...settings, fontSize: v }); }}
+                onValueChange={([v]) => {
+                  if (v !== undefined) setSettings({ ...settings, fontSize: v });
+                }}
               />
             </div>
             <div>
@@ -122,7 +146,9 @@ function BookReader({ book }: { book: Book }) {
                 max={2.4}
                 step={0.05}
                 value={[settings.lineHeight]}
-                onValueChange={([v]) => { if (v !== undefined) setSettings({ ...settings, lineHeight: v }); }}
+                onValueChange={([v]) => {
+                  if (v !== undefined) setSettings({ ...settings, lineHeight: v });
+                }}
               />
             </div>
             <div>
@@ -134,7 +160,9 @@ function BookReader({ book }: { book: Book }) {
                 max={900}
                 step={20}
                 value={[settings.columnWidth]}
-                onValueChange={([v]) => { if (v !== undefined) setSettings({ ...settings, columnWidth: v }); }}
+                onValueChange={([v]) => {
+                  if (v !== undefined) setSettings({ ...settings, columnWidth: v });
+                }}
               />
             </div>
             <div>
@@ -165,6 +193,7 @@ function BookReader({ book }: { book: Book }) {
 
       <ReaderView
         bilingual={bilingual.state.enabled}
+        bilingualLayout={bilingual.state.layout ?? "columns"}
         renderTranslation={parallel}
         onVisibleParagraphs={bilingual.onVisible}
         content={book.content}
@@ -180,4 +209,3 @@ function BookReader({ book }: { book: Book }) {
     </div>
   );
 }
-
