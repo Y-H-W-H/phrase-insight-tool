@@ -8,7 +8,8 @@ export const getRouter = () => {
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    scrollRestoration: true,
+    // The hydrated reader restores original-text anchors, not layout-dependent pixels.
+    scrollRestoration: ({ location }) => !location.pathname.startsWith("/reader/"),
     defaultPreloadStaleTime: 0,
   });
 

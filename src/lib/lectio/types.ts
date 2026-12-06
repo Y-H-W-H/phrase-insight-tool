@@ -1,3 +1,5 @@
+import type { ReadingPosition } from "./reading-position";
+
 export type Book = {
   id: string;
   title: string;
@@ -7,6 +9,7 @@ export type Book = {
   createdAt: number;
   progress: number; // 0..1
   scrollTop?: number | undefined;
+  readingPosition?: ReadingPosition | undefined;
 };
 
 export type AnalysisSection = {

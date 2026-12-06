@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ArrowLeft, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -10,13 +10,13 @@ import { AnalysisPanel, type AnalysisRequestInput } from "@/components/lectio/An
 import { BilingualTools } from "@/components/lectio/BilingualTools";
 import { ParallelTranslation } from "@/components/lectio/ParallelTranslation";
 import { useBilingual } from "@/hooks/use-bilingual";
+import { useReadingPosition } from "@/hooks/use-reading-position";
 import type { Book } from "@/lib/lectio/types";
 import {
   getBooks,
   getSettings,
   getStudiedForms,
   setSettings,
-  updateBook,
   useHydrated,
   useStore,
 } from "@/lib/lectio/storage";
@@ -58,6 +58,7 @@ function BookReader({ book }: { book: Book }) {
   const [request, setRequest] = useState<AnalysisRequestInput | null>(null);
   const [correcting, setCorrecting] = useState<number | null>(null);
   const bilingual = useBilingual(book);
+  const { readerRef, headerRef } = useReadingPosition(book);
   const parallel = (index: number, original: string) => (
     <ParallelTranslation
       state={bilingual.state}
@@ -72,22 +73,6 @@ function BookReader({ book }: { book: Book }) {
   const studiedSelector = useCallback(() => getStudiedForms(book?.language), [book?.language]);
   const [studied] = useStore(studiedSelector);
 
-  useEffect(() => {
-    if (!book) return;
-    const onScroll = () => {
-      const max = document.body.scrollHeight - window.innerHeight;
-      const p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
-      updateBook(book.id, { progress: p, scrollTop: window.scrollY });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [book]);
-
-  useEffect(() => {
-    if (book.scrollTop) window.scrollTo(0, book.scrollTop);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [book.id]);
-
   const onSelect = (p: SelectionPayload) =>
     setRequest({
       ...p,
@@ -99,7 +84,7 @@ function BookReader({ book }: { book: Book }) {
 
   return (
     <div className={request ? "md:mr-[26rem] lg:mr-[30rem]" : ""}>
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur">
+      <header ref={headerRef} className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur">
         <Button variant="ghost" size="icon" asChild aria-label="Назад">
           <Link to="/">
             <ArrowLeft className="h-4 w-4" />
@@ -192,6 +177,7 @@ function BookReader({ book }: { book: Book }) {
       </header>
 
       <ReaderView
+        readerRef={readerRef}
         bilingual={bilingual.state.enabled}
         bilingualLayout={bilingual.state.layout ?? "columns"}
         renderTranslation={parallel}

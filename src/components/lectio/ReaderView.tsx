@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { BilingualLayout } from "@/lib/lectio/translation";
@@ -23,6 +23,7 @@ export type SelectionPayload = {
 };
 
 type Props = {
+  readerRef?: RefObject<HTMLDivElement | null>;
   bilingual?: boolean;
   bilingualLayout?: BilingualLayout;
   renderTranslation?: (index: number, original: string) => React.ReactNode;
@@ -71,6 +72,7 @@ function detectKind(s: string): "word" | "phrase" {
 }
 
 export function ReaderView({
+  readerRef,
   bilingual = false,
   bilingualLayout = "columns",
   renderTranslation,
@@ -83,7 +85,8 @@ export function ReaderView({
   markStudied = false,
   onSelect,
 }: Props) {
-  const rootRef = useRef<HTMLDivElement>(null);
+  const localRef = useRef<HTMLDivElement>(null);
+  const rootRef = readerRef ?? localRef;
   const [bubble, setBubble] = useState<{ x: number; y: number; payload: SelectionPayload } | null>(
     null,
   );

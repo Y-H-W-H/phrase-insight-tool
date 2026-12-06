@@ -13,3 +13,4 @@
 - Mount bilingual reading state only after hydration, keyed by book ID; local book data and legacy vocabulary/history must remain independent.
 - Persist bilingual layout in the existing per-book bilingual namespace with a columns default for older records; this preserves cached translations and makes layout independent of viewport width.
 - Translate only visible original paragraphs with one batch in flight, exact-text cache validation, and explicit retry after failure; this prevents duplicate cost and stale translations.
+- Restore reader positions through per-book original paragraph/character anchors after hydration, with legacy pixel fallback; the reader alone owns scroll restoration so translation and typography cannot change the saved location.
