@@ -14,3 +14,5 @@
 - Persist bilingual layout in the existing per-book bilingual namespace with a columns default for older records; this preserves cached translations and makes layout independent of viewport width.
 - Translate only visible original paragraphs with one batch in flight, exact-text cache validation, and explicit retry after failure; this prevents duplicate cost and stale translations.
 - Restore reader positions through per-book original paragraph/character anchors after hydration, with legacy pixel fallback; the reader alone owns scroll restoration so translation and typography cannot change the saved location.
+- Keep sentence alignment as optional exact-text bilingual metadata with contiguous coverage; retain one original paragraph node and absolute character offsets so parallel rows cannot corrupt selection or reading anchors.
+- Align existing translations only on explicit request and share the single bilingual AI queue; ID-only matching preserves imported and cached wording without silent retranslations.

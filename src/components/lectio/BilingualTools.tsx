@@ -201,6 +201,7 @@ export function BilingualTools({ state, update, original, correcting, onCorrect 
                       own: {
                         ...s.own,
                         alignment: { ...s.own.alignment, [String(index)]: Number(target) },
+                        sentenceAlignments: Object.fromEntries(Object.entries(s.own.sentenceAlignments ?? {}).filter(([key]) => key !== String(index))),
                       },
                     }
                   : s,
